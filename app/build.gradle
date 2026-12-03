@@ -11,8 +11,8 @@ android {
         applicationId "com.tvlauncher"
         minSdk 21
         targetSdk 34
-        versionCode 10602
-        versionName "1.6.2"
+        versionCode 10603
+        versionName "1.6.3"
     }
 
     flavorDimensions "store"

@@ -1,6 +1,6 @@
 # TV Launcher
 
-**Version 1.6.2** — A lightweight Android TV home launcher focused on low RAM use and a simple, customizable app grid. Built with AI assistance.
+**Version 1.6.3** — A lightweight Android TV home launcher focused on low RAM use and a simple, customizable app grid. Built with AI assistance.
 
 > ⚠️ **Use at your own risk.** This app replaces your TV's home screen and includes optional system-level features (accessibility-based Home key override, stock launcher RAM killer, automatic updates). While the code is open source and audited, you install and use it entirely at your own risk — no warranty, express or implied.
 
