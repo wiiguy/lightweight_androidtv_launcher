@@ -20,6 +20,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appManager: AppManager
     private lateinit var appSlotAdapter: AppSlotAdapter
     private var lastFocusedPosition: Int = 0
+    private var isSelectingApp = false
 
     /** Increased bitmap size for crisp rounded icons. */
     private val slotIconSizePx: Int by lazy { (72 * resources.displayMetrics.density).toInt() }
@@ -77,9 +79,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (appSlots.childCount > 0) {
-                appSlots.getChildAt(0).requestFocus()
-            }
+            lastFocusedPosition = 0
+            restoreFocus()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -555,15 +556,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun restoreFocus() {
-        appSlots.post {
-            val targetPos = lastFocusedPosition.coerceIn(0, (appSlotAdapter.itemCount - 1).coerceAtLeast(0))
-            val holder = appSlots.findViewHolderForAdapterPosition(targetPos)
-            if (holder != null) {
-                holder.itemView.requestFocus()
-            } else if (appSlots.childCount > 0) {
-                appSlots.getChildAt(0).requestFocus()
+        val targetPos = lastFocusedPosition.coerceIn(0, (appSlotAdapter.itemCount - 1).coerceAtLeast(0))
+        // Requests a layout, so the slot has a view below even on a cold start or right after a list change.
+        appSlots.scrollToPosition(targetPos)
+        appSlots.doOnLayout {
+            appSlots.post {
+                val slotView = appSlots.findViewHolderForAdapterPosition(targetPos)?.itemView
+                    ?: appSlots.getChildAt(0)
+                slotView?.let { focusSlot(it) }
             }
         }
+    }
+
+    /**
+     * Devices boot in touch mode, where a normal view refuses focus and the first remote key only
+     * leaves touch mode. Allow it for this slot; AppSlotAdapter reverts it when focus moves on, so
+     * other slots still open with a single click of an air mouse.
+     */
+    private fun focusSlot(view: View) {
+        view.isFocusableInTouchMode = true
+        view.requestFocus()
     }
 
     private fun confirmRemoveApp(app: AppInfo, position: Int) {
@@ -582,11 +594,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openAppSelection() {
+        isSelectingApp = true
         startActivity(Intent(this, AppSelectionActivity::class.java))
     }
 
     override fun onResume() {
         super.onResume()
+        isSelectingApp = false
         loadAppSlots()
         applyWallpaper(force = false)
         RamOptimizationHelper.suppressStockLauncherRam(applicationContext)
@@ -594,6 +608,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        // Come back to the first app, except after the app picker.
+        if (!isSelectingApp) {
+            lastFocusedPosition = 0
+        }
         appManager.invalidateAppListCache()
     }
 
