@@ -33,6 +33,9 @@ class AppSlotAdapter(
         init {
             itemView.setOnFocusChangeListener { view, hasFocus ->
                 animateFocus(view, hasFocus)
+                if (!hasFocus) {
+                    view.isFocusableInTouchMode = false
+                }
             }
         }
 
